@@ -1,0 +1,10 @@
+Date,Product,Region,Sales,Expense,Status
+"Monday, January 5, 2026",Rice,Lagos,520000,350000,Paid
+"Sunday, January 18, 2026",Beans,Abuja,310000,190000,Paid
+"Saturday, February 7, 2026",Palm Oil,Port Harcourt,470000,280000,Pending
+"Friday, February 20, 2026",Rice,Kano,615000,400000,Paid
+"Thursday, March 12, 2026",Garri,Ibadan,255000,120000,Paid
+"Friday, April 3, 2026",Beans,Lagos,365000,210000,Cancelled
+"Wednesday, April 22, 2026",Palm Oil,Abuja,545000,315000,Paid
+"Saturday, May 9, 2026",Rice,Port Harcourt,680000,430000,Paid
+"Monday,june15,2026",oil,Aba,320000,240000,pending 
