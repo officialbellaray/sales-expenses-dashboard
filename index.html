@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Excel Live Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #60707f;
+      --line: #d9e1e7;
+      --panel: #ffffff;
+      --page: #f4f7f8;
+      --green: #17735a;
+      --blue: #2864a6;
+      --red: #b84a4a;
+      --gold: #ad7b17;
+      --teal: #0f766e;
+      --shadow: 0 14px 34px rgba(18, 31, 46, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--page);
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+    }
+
+    aside {
+      background: #102631;
+      color: #f8fbfc;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .brand h1 {
+      font-size: 1.3rem;
+      margin: 0;
+      letter-spacing: 0;
+    }
+
+    .brand p,
+    .side-note {
+      margin: 0;
+      color: #b9cad2;
+      line-height: 1.45;
+      font-size: 0.92rem;
+    }
+
+    .source-box {
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      border-radius: 8px;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .file-control {
+      display: grid;
+      gap: 8px;
+    }
+
+    .file-control label,
+    .form-grid label,
+    .toolbar label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    aside .file-control label {
+      color: #dce8ec;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 10px 11px;
+      min-height: 42px;
+    }
+
+    input[type="file"] {
+      color: #e9f2f5;
+      background: #193744;
+      border-color: rgba(255,255,255,0.16);
+    }
+
+    input[type="file"]::file-selector-button {
+      border: 0;
+      border-radius: 6px;
+      margin-right: 10px;
+      padding: 8px 10px;
+      color: #0f2631;
+      background: #bfe6d5;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      min-height: 40px;
+      padding: 9px 12px;
+      color: #fff;
+      background: var(--blue);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    button.secondary {
+      background: #38515e;
+    }
+
+    button.ghost {
+      background: #eef3f5;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    button:focus,
+    input:focus,
+    select:focus {
+      outline: 3px solid rgba(40, 100, 166, 0.2);
+      outline-offset: 1px;
+    }
+
+    main {
+      padding: 24px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .topbar h2 {
+      margin: 0 0 6px;
+      font-size: clamp(1.7rem, 3vw, 2.5rem);
+      letter-spacing: 0;
+    }
+
+    .topbar p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 680px;
+      line-height: 1.45;
+    }
+
+    .status-pill {
+      border: 1px solid #bdd6ca;
+      color: #0f5f49;
+      background: #e8f6f0;
+      border-radius: 999px;
+      padding: 9px 12px;
+      white-space: nowrap;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .metric,
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric {
+      padding: 16px;
+      display: grid;
+      gap: 8px;
+      min-height: 110px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .metric strong {
+      font-size: clamp(1.45rem, 2vw, 2rem);
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .metric small {
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.8fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .panel {
+      min-width: 0;
+      padding: 16px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .panel h3 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: 0;
+    }
+
+    .chart-wrap {
+      min-height: 310px;
+      position: relative;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .form-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    .table-panel {
+      overflow: hidden;
+      padding: 0;
+    }
+
+    .table-panel .panel-head {
+      padding: 16px;
+      margin: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) 170px 130px;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 430px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+    }
+
+    th,
+    td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #edf3f5;
+      color: #314553;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      z-index: 1;
+    }
+
+    td.amount {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty {
+      padding: 34px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.4;
+      margin: 10px 0 0;
+    }
+
+    @media (max-width: 980px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      aside {
+        padding: 18px;
+      }
+
+      .metrics,
+      .grid,
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 620px) {
+      main {
+        padding: 16px;
+      }
+
+      .topbar {
+        display: grid;
+      }
+
+      .status-pill {
+        white-space: normal;
+      }
+
+      .metrics {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .form-grid,
+      .button-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside>
+      <div class="brand">
+        <h1>Excel Live Dashboard</h1>
+        <p>Upload Excel data, enter a new row, and the dashboard recalculates instantly.</p>
+      </div>
+
+      <section class="source-box" aria-label="Excel upload">
+        <div class="file-control">
+          <label for="fileInput">Excel or CSV File</label>
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv">
+        </div>
+        <div class="button-row">
+          <button id="sampleBtn" type="button">Load sample</button>
+          <button id="clearBtn" class="secondary" type="button">Clear</button>
+        </div>
+        <p class="side-note">Expected columns: Date, Product, Region, Sales, Expense, Status. Extra columns are ignored.</p>
+      </section>
+
+      <section class="source-box" aria-label="Data workflow">
+        <p class="side-note">For daily use, keep entering records in Excel, then upload the file here. For live app entry, use the form and export the updated table back to Excel as CSV.</p>
+      </section>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <h2>Business Performance</h2>
+          <p>Live totals, profit, regional performance, and recent transactions from your Excel data.</p>
+        </div>
+        <div id="status" class="status-pill">Ready for data</div>
+      </header>
+
+      <section class="metrics" aria-label="Dashboard totals">
+        <article class="metric">
+          <span>Total sales</span>
+          <strong id="totalSales">₦0</strong>
+          <small id="salesSub">0 records</small>
+        </article>
+        <article class="metric">
+          <span>Total expense</span>
+          <strong id="totalExpense">₦0</strong>
+          <small id="expenseSub">Tracked from uploaded rows</small>
+        </article>
+        <article class="metric">
+          <span>Profit</span>
+          <strong id="profit">₦0</strong>
+          <small id="profitSub">Sales minus expense</small>
+        </article>
+        <article class="metric">
+          <span>Average sale</span>
+          <strong id="averageSale">₦0</strong>
+          <small id="avgSub">Per transaction</small>
+        </article>
+      </section>
+
+      <section class="grid">
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Sales by Month</h3>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Sales by Region</h3>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="regionChart"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid">
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Product Performance</h3>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="productChart"></canvas>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Add New Record</h3>
+          </div>
+          <form id="entryForm" class="form-grid">
+            <div>
+              <label for="date">Date</label>
+              <input id="date" name="date" type="date" required>
+            </div>
+            <div>
+              <label for="statusInput">Status</label>
+              <select id="statusInput" name="status">
+                <option>Paid</option>
+                <option>Pending</option>
+                <option>Cancelled</option>
+              </select>
+            </div>
+            <div>
+              <label for="product">Product</label>
+              <input id="product" name="product" placeholder="Rice" required>
+            </div>
+            <div>
+              <label for="region">Region</label>
+              <input id="region" name="region" placeholder="Lagos" required>
+            </div>
+            <div>
+              <label for="sales">Sales</label>
+              <input id="sales" name="sales" type="number" min="0" step="0.01" placeholder="50000" required>
+            </div>
+            <div>
+              <label for="expense">Expense</label>
+              <input id="expense" name="expense" type="number" min="0" step="0.01" placeholder="30000" required>
+            </div>
+            <button class="full" type="submit">Add record</button>
+          </form>
+          <p class="hint">Rows added here are saved in this browser and included in charts immediately.</p>
+        </article>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="panel-head">
+          <h3>Records</h3>
+          <div class="toolbar">
+            <div>
+              <label for="search">Search</label>
+              <input id="search" placeholder="Product, region, status">
+            </div>
+            <div>
+              <label for="regionFilter">Region</label>
+              <select id="regionFilter">
+                <option value="">All regions</option>
+              </select>
+            </div>
+            <button id="exportBtn" class="ghost" type="button">Export CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Product</th>
+                <th>Region</th>
+                <th>Sales</th>
+                <th>Expense</th>
+                <th>Profit</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody"></tbody>
+          </table>
+          <div id="emptyState" class="empty">Upload an Excel file or add a record to start.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'excel-live-dashboard-records';
+    const money = new Intl.NumberFormat('en-NG', {
+      style: 'currency',
+      currency: 'NGN',
+      maximumFractionDigits: 0
+    });
+
+    const sampleRows = [
+      { date: '2026-01-05', product: 'Rice', region: 'Lagos', sales: 520000, expense: 350000, status: 'Paid' },
+      { date: '2026-01-18', product: 'Beans', region: 'Abuja', sales: 310000, expense: 190000, status: 'Paid' },
+      { date: '2026-02-07', product: 'Palm Oil', region: 'Port Harcourt', sales: 470000, expense: 280000, status: 'Pending' },
+      { date: '2026-02-20', product: 'Rice', region: 'Kano', sales: 615000, expense: 400000, status: 'Paid' },
+      { date: '2026-03-12', product: 'Garri', region: 'Ibadan', sales: 255000, expense: 120000, status: 'Paid' },
+      { date: '2026-04-03', product: 'Beans', region: 'Lagos', sales: 365000, expense: 210000, status: 'Cancelled' },
+      { date: '2026-04-22', product: 'Palm Oil', region: 'Abuja', sales: 545000, expense: 315000, status: 'Paid' },
+      { date: '2026-05-09', product: 'Rice', region: 'Port Harcourt', sales: 680000, expense: 430000, status: 'Paid' }
+    ];
+
+    let records = loadRecords();
+    let charts = {};
+
+    const el = {
+      fileInput: document.getElementById('fileInput'),
+      sampleBtn: document.getElementById('sampleBtn'),
+      clearBtn: document.getElementById('clearBtn'),
+      status: document.getElementById('status'),
+      totalSales: document.getElementById('totalSales'),
+      totalExpense: document.getElementById('totalExpense'),
+      profit: document.getElementById('profit'),
+      averageSale: document.getElementById('averageSale'),
+      salesSub: document.getElementById('salesSub'),
+      expenseSub: document.getElementById('expenseSub'),
+      profitSub: document.getElementById('profitSub'),
+      avgSub: document.getElementById('avgSub'),
+      entryForm: document.getElementById('entryForm'),
+      recordsBody: document.getElementById('recordsBody'),
+      emptyState: document.getElementById('emptyState'),
+      search: document.getElementById('search'),
+      regionFilter: document.getElementById('regionFilter'),
+      exportBtn: document.getElementById('exportBtn')
+    };
+
+    init();
+
+    function init() {
+      el.fileInput.addEventListener('change', handleFile);
+      el.sampleBtn.addEventListener('click', () => {
+        records = [...sampleRows];
+        saveRecords();
+        setStatus('Sample data loaded');
+        render();
+      });
+      el.clearBtn.addEventListener('click', () => {
+        records = [];
+        saveRecords();
+        el.fileInput.value = '';
+        setStatus('Dashboard cleared');
+        render();
+      });
+      el.entryForm.addEventListener('submit', handleManualEntry);
+      el.search.addEventListener('input', renderTable);
+      el.regionFilter.addEventListener('change', renderTable);
+      el.exportBtn.addEventListener('click', exportCsv);
+      document.getElementById('date').value = localIso(new Date());
+      render();
+    }
+
+    async function handleFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        const importedRows = file.name.toLowerCase().endsWith('.csv')
+          ? parseCsv(await file.text())
+          : await parseExcel(file);
+
+        records = importedRows.map(normalizeRow).filter(Boolean);
+        saveRecords();
+        setStatus(`${records.length} rows imported from ${file.name}`);
+        render();
+      } catch (error) {
+        console.error(error);
+        setStatus('Could not read that file');
+        alert('The file could not be read. Make sure it has Date, Product, Region, Sales, Expense, and Status columns.');
+      }
+    }
+
+    function parseExcel(file) {
+      if (!window.XLSX) {
+        throw new Error('Excel parser did not load');
+      }
+
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const workbook = XLSX.read(reader.result, { type: 'array', cellDates: false });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            resolve(XLSX.utils.sheet_to_json(sheet, { defval: '' }));
+          } catch (error) {
+            reject(error);
+          }
+        };
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    function parseCsv(text) {
+      const lines = text.trim().split(/\r?\n/);
+      const headers = splitCsvLine(lines.shift() || '');
+      return lines.map(line => {
+        const values = splitCsvLine(line);
+        return headers.reduce((row, header, index) => {
+          row[header] = values[index] || '';
+          return row;
+        }, {});
+      });
+    }
+
+    function splitCsvLine(line) {
+      const values = [];
+      let current = '';
+      let quoted = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        const next = line[i + 1];
+
+        if (char === '"' && quoted && next === '"') {
+          current += '"';
+          i++;
+        } else if (char === '"') {
+          quoted = !quoted;
+        } else if (char === ',' && !quoted) {
+          values.push(current.trim());
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+
+      values.push(current.trim());
+      return values;
+    }
+
+    function handleManualEntry(event) {
+      event.preventDefault();
+      const data = new FormData(el.entryForm);
+      records.push({
+        date: data.get('date'),
+        product: data.get('product').trim(),
+        region: data.get('region').trim(),
+        sales: Number(data.get('sales')),
+        expense: Number(data.get('expense')),
+        status: data.get('status')
+      });
+      saveRecords();
+      el.entryForm.reset();
+      document.getElementById('date').value = localIso(new Date());
+      setStatus('New row added');
+      render();
+    }
+
+    function normalizeRow(raw) {
+      const source = {};
+      Object.entries(raw).forEach(([key, value]) => {
+        source[key.toString().trim().toLowerCase()] = value;
+      });
+
+      const row = {
+        date: formatDate(source.date || source['order date'] || source.month),
+        product: String(source.product || source.item || source.service || 'Unknown').trim(),
+        region: String(source.region || source.location || source.state || 'Unassigned').trim(),
+        sales: toNumber(source.sales || source.revenue || source.amount || 0),
+        expense: toNumber(source.expense || source.cost || source.spend || 0),
+        status: String(source.status || source.payment || 'Paid').trim()
+      };
+
+      if (!row.date && !row.product && row.sales === 0 && row.expense === 0) return null;
+      return row;
+    }
+
+    // Local calendar date as YYYY-MM-DD. toISOString() converts to UTC first, which moves
+    // dates back one day in time zones ahead of UTC (for example Nigeria, UTC+1).
+    function localIso(date) {
+      const pad = number => String(number).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    function formatDate(value) {
+      if (!value) return localIso(new Date());
+      if (value instanceof Date && !Number.isNaN(value.getTime())) return localIso(value);
+      if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value.trim())) return value.trim().slice(0, 10);
+
+      // Excel stores dates as day numbers; whole-day serials are safe to convert with UTC maths
+      const excelSerial = Number(value);
+      if (Number.isFinite(excelSerial) && excelSerial > 25569) {
+        return new Date(Math.round((excelSerial - 25569) * 86400 * 1000)).toISOString().slice(0, 10);
+      }
+
+      const parsed = new Date(value);
+      if (!Number.isNaN(parsed.getTime())) return localIso(parsed);
+      return localIso(new Date());
+    }
+
+    function toNumber(value) {
+      if (typeof value === 'number') return value;
+      const clean = String(value || '0').replace(/[^\d.-]/g, '');
+      const number = Number(clean);
+      return Number.isFinite(number) ? number : 0;
+    }
+
+    function render() {
+      renderMetrics();
+      renderFilters();
+      renderCharts();
+      renderTable();
+    }
+
+    function renderMetrics() {
+      const totalSales = sum(records, 'sales');
+      const totalExpense = sum(records, 'expense');
+      const profit = totalSales - totalExpense;
+      const average = records.length ? totalSales / records.length : 0;
+
+      el.totalSales.textContent = money.format(totalSales);
+      el.totalExpense.textContent = money.format(totalExpense);
+      el.profit.textContent = money.format(profit);
+      el.averageSale.textContent = money.format(average);
+      el.salesSub.textContent = `${records.length} record${records.length === 1 ? '' : 's'}`;
+      el.expenseSub.textContent = `${unique(records.map(row => row.product)).length} product${unique(records.map(row => row.product)).length === 1 ? '' : 's'}`;
+      el.profitSub.textContent = profit >= 0 ? 'Positive margin' : 'Loss recorded';
+      el.avgSub.textContent = `${unique(records.map(row => row.region)).length} region${unique(records.map(row => row.region)).length === 1 ? '' : 's'}`;
+    }
+
+    function renderFilters() {
+      const current = el.regionFilter.value;
+      const regions = unique(records.map(row => row.region)).sort();
+      el.regionFilter.innerHTML = '<option value="">All regions</option>' + regions.map(region => {
+        return `<option value="${escapeHtml(region)}">${escapeHtml(region)}</option>`;
+      }).join('');
+      el.regionFilter.value = regions.includes(current) ? current : '';
+    }
+
+    function renderCharts() {
+      drawBarChart('monthlyChart', groupByMonth(records), 'Sales', '#2864a6');
+      drawDoughnutChart('regionChart', groupBy(records, 'region'));
+      drawBarChart('productChart', groupBy(records, 'product'), 'Sales', '#17735a');
+    }
+
+    function drawBarChart(canvasId, grouped, label, color) {
+      const labels = Object.keys(grouped);
+      const data = Object.values(grouped);
+      replaceChart(canvasId, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{ label, data, backgroundColor: color, borderRadius: 5 }]
+        },
+        options: chartOptions(label)
+      });
+    }
+
+    function drawDoughnutChart(canvasId, grouped) {
+      replaceChart(canvasId, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(grouped),
+          datasets: [{
+            data: Object.values(grouped),
+            backgroundColor: ['#2864a6', '#17735a', '#ad7b17', '#b84a4a', '#0f766e', '#7c5c9d']
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: { callbacks: { label: tooltipMoney } }
+          }
+        }
+      });
+    }
+
+    function replaceChart(canvasId, config) {
+      if (!window.Chart) return;
+      if (charts[canvasId]) charts[canvasId].destroy();
+      charts[canvasId] = new Chart(document.getElementById(canvasId), config);
+    }
+
+    function chartOptions(label) {
+      return {
+        maintainAspectRatio: false,
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: tooltipMoney } }
+        },
+        scales: {
+          x: { grid: { display: false } },
+          y: {
+            beginAtZero: true,
+            ticks: { callback: value => money.format(value) }
+          }
+        }
+      };
+    }
+
+    function tooltipMoney(context) {
+      const value = context.parsed.y ?? context.parsed ?? 0;
+      return `${context.label}: ${money.format(value)}`;
+    }
+
+    function renderTable() {
+      const filtered = getFilteredRecords();
+      el.recordsBody.innerHTML = filtered.map(row => `
+        <tr>
+          <td>${escapeHtml(row.date)}</td>
+          <td>${escapeHtml(row.product)}</td>
+          <td>${escapeHtml(row.region)}</td>
+          <td class="amount">${money.format(row.sales)}</td>
+          <td class="amount">${money.format(row.expense)}</td>
+          <td class="amount">${money.format(row.sales - row.expense)}</td>
+          <td>${escapeHtml(row.status)}</td>
+        </tr>
+      `).join('');
+      el.emptyState.style.display = filtered.length ? 'none' : 'block';
+    }
+
+    function getFilteredRecords() {
+      const query = el.search.value.trim().toLowerCase();
+      const region = el.regionFilter.value;
+      return records.filter(row => {
+        const matchesRegion = !region || row.region === region;
+        const haystack = `${row.date} ${row.product} ${row.region} ${row.status}`.toLowerCase();
+        return matchesRegion && (!query || haystack.includes(query));
+      });
+    }
+
+    function exportCsv() {
+      const headers = ['Date', 'Product', 'Region', 'Sales', 'Expense', 'Status'];
+      const lines = records.map(row => [
+        row.date,
+        row.product,
+        row.region,
+        row.sales,
+        row.expense,
+        row.status
+      ].map(csvCell).join(','));
+      const blob = new Blob([[headers.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'dashboard-data.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+      setStatus('CSV exported');
+    }
+
+    function csvCell(value) {
+      const text = String(value ?? '');
+      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    }
+
+    function groupBy(rows, key) {
+      return rows.reduce((acc, row) => {
+        const label = row[key] || 'Unassigned';
+        acc[label] = (acc[label] || 0) + row.sales;
+        return acc;
+      }, {});
+    }
+
+    function groupByMonth(rows) {
+      const grouped = rows.reduce((acc, row) => {
+        const label = row.date ? row.date.slice(0, 7) : 'Unknown';
+        acc[label] = (acc[label] || 0) + row.sales;
+        return acc;
+      }, {});
+      return Object.keys(grouped).sort().reduce((acc, key) => {
+        acc[key] = grouped[key];
+        return acc;
+      }, {});
+    }
+
+    function sum(rows, key) {
+      return rows.reduce((total, row) => total + Number(row[key] || 0), 0);
+    }
+
+    function unique(values) {
+      return [...new Set(values.filter(Boolean))];
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function setStatus(message) {
+      el.status.textContent = message;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[char]));
+    }
+  </script>
+</body>
+</html>
